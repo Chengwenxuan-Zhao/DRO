@@ -1,0 +1,7 @@
+\begin{thebibliography}{lo}
+\interlinepenalty=10000
+\setlength{\itemsep}{0bp}\setlength{\parskip}{0pt}\small
+\bibitem{sun_robust_2021} X.~A. Sun, A.~J. Conejo. Robust {Optimization} in {Electric} {Energy} {Systems}[M]. Cham: Springer International Publishing, 2021
+\bibitem{wei_modeling_2020} W.~Wei, J.~Wang. Modeling and {Optimization} of {Interdependent} {Energy} {Infrastructures}[M]. Cham: Springer International Publishing, 2020
+\bibitem{noauthor_decomposition_2006} R.~M. Antonio J.~Conejo, Enrique~Castillo, R.~García-Bertrand. Decomposition techniques in mathematical programming: engineering and science applications[M]. Berlin: Springer, 2006
+\end{thebibliography}

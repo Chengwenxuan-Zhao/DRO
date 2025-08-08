@@ -1,0 +1,176 @@
+\documentclass{beamer}
+\usepackage{hyperref}
+\usepackage[T1]{fontenc}
+
+% other packages
+\usepackage{latexsym,amsmath,xcolor,multicol,booktabs,calligra}
+\usepackage{graphicx,pstricks,listings,stackengine,pythonhighlight}
+
+\author{Zhao Chengwenxuan}
+\title{Distributionally Robust Optimization}
+\subtitle{Theory and Practice}
+\date{\today}
+\usepackage{xjut}
+
+% defs
+\def\cmd#1{\texttt{\color{red}\footnotesize $\backslash$#1}}
+\def\env#1{\texttt{\color{blue}\footnotesize #1}}
+\definecolor{deepblue}{rgb}{0,0,0.5}
+\definecolor{deepred}{rgb}{0.6,0,0}
+\definecolor{deepgreen}{rgb}{0,0.5,0}
+\definecolor{halfgray}{gray}{0.55}
+
+\lstset{
+    basicstyle=\ttfamily\small,
+    keywordstyle=\bfseries\color{deepblue},
+    emphstyle=\ttfamily\color{deepred},    % Custom highlighting style
+    stringstyle=\color{deepgreen},
+    numbers=left,
+    numberstyle=\small\color{halfgray},
+    rulesepcolor=\color{red!20!green!20!blue!20},
+    frame=shadowbox,
+}
+
+
+\begin{document}
+
+\begin{frame}
+    \titlepage
+\end{frame}
+\section*{Introduction} 
+\begin{frame}
+    \frametitle{Why DRO?}
+    \begin{itemize}
+        \item Less Conservatism: ARO can be overly conservative since it assumes the absolute worst-case scenario while DRO considers a range of distributions.
+        \item Utilize Data Efficiently: ARO requires a clear definition of the uncertainty set, which can be challenging when the exact bounds or relationships between uncertain parameters are not perfectly known. DRO offers greater flexibility in characterizing uncertainty. It can accommodate various types of partial information.
+        \item Balance between Robustness and Optimality: By considering the worst-case distribution rather than the single worst-case realization, DRO provides a more nuanced approach.
+    \end{itemize}
+\end{frame}
+\section*{DRO Framework}
+\begin{frame}
+    \frametitle{structure of DRO}
+Specifically, this slide talks about worst-expectation problem, which is a kind of DRO problem. Its structure is as follows:
+\begin{equation}
+    \begin{aligned}
+    & \min_{\mathbf{x}}{\mathbf{c}^{\mathrm{T}}\mathbf{x}+\max_{\mathbb{P}}{\mathbb{E_P}[\mathbf{d}^{\mathrm{T}}\mathbf{y}]}} \\
+    s.t. \quad & \mathbf{x}\in \mathbf{X}\\
+    & \mathbb{P}\in \mathcal{P}\\
+    & \mathbf{y}\in \mathcal{F}\{\mathbf{x},\mathbb{P}\}
+\end{aligned}
+\end{equation}
+\end{frame}
+\begin{frame}
+    Based on different types of ambiguity sets, we can classify DRO into several categories:
+    \begin{itemize}
+        \item moment-based DRO
+        \item $\Phi$-divergence based DRO
+        \item data-driven DRO
+    \end{itemize}
+    Considering the complexity, this slide will focus on a special case of data-driven DRO, namely norm-based DRCC (Distributional Robust Chance Constraint).
+\end{frame}
+\section*{Norm-based DRO}
+\begin{frame}
+    Norm-based DRO describes the distance between the worst-case distribution and the empirical distribution by 1-norm and infinity-norm. Given the empirical distribution $P_0$, the ambiguity set is defined as:
+    \begin{equation}
+        \Gamma=\left\{p_s\left|\begin{aligned}
+        & \sum_{s=1}^{N_s}{p_s}=1,p_s\geq 0\\
+        & \sum_{s=1}^{N_s}{\left|p_s-p_{0,s}\right|\leq \theta_1}\\
+        & \max_{1\leq s\leq N_s}{\left|p_s-p_{0,s}\right|\leq \theta_\infty}
+        \end{aligned}\right.\right\}
+    \end{equation}
+\end{frame}
+\begin{frame}
+    Based on CLT, the $\theta_1,\theta_{\infty}$ can be calculated as:
+    \begin{equation}
+        \left\{\begin{aligned}
+            & \theta_1=\dfrac{N_s}{2N_d}\ln{\dfrac{2N_s}{1-\alpha_1}}\\
+            & \theta_{\infty}=\dfrac{1}{2N_d}\ln{\dfrac{2N_s}{1-\alpha_\infty}}
+        \end{aligned}\right.
+    \end{equation}
+    where $N_d$ is the number of samples, $N_s$ is the number of representative sample,$\alpha_1$ and $\alpha_\infty$ are the confidence levels.
+\end{frame}
+\begin{frame}
+    Due to the special structure of the ambiguity set, we can reformulate the worst-expectation problem as follows:
+    \begin{equation}
+        \begin{aligned}
+        & \min_{\mathbf{x}}{\mathbf{c}^{\mathrm{T}}\mathbf{x}+\max_{p_s\in\Gamma}{\min_{\mathbf{y}}{\sum_{s=1}^{N_s}{p_s\mathbf{d}^{\mathrm{T}}\mathbf{y}_s}}}} \\
+        s.t. \quad & \mathbf{x}\in \mathbf{X}\\
+        & \mathbf{y}_s\in \mathcal{F}\{\mathbf{x},p_s\},\forall s\\
+        & \sum_{s=1}^{N_s}{p_s}=1,p_s\geq 0,\forall s\\
+        & \sum_{s=1}^{N_s}{\left|p_s-p_{0,s}\right|\leq \theta_1}\\
+        & \max_{1\leq s\leq N_s}{\left|p_s-p_{0,s}\right|\leq \theta_\infty}
+        \end{aligned}
+    \end{equation}
+\end{frame}
+\section*{C\&CG algorithm}
+\begin{frame}
+    Comparing to the ARO, the norm-based DRO is relatively easy to reformulate because of its scenario-independence and probability-independence. Assuming linear constraints, we can decompose it into three problems. The master problem is as follows:
+    \begin{equation}
+        \begin{aligned}
+            & \min_{\mathbf{x}}{\mathbf{c}^{\mathrm{T}}\mathbf{x}+\eta}\\
+            s.t. \quad & \mathbf{x}\in \mathbf{X}\\
+            & \eta\geq \sum_{s=1}^{N_s}{p_s^*\mathbf{d}^{\mathrm{T}}\mathbf{y}_s}\\
+            & \mathbf{y}_s\in \mathcal{F}\{\mathbf{x},p_s\},\forall s\\
+        \end{aligned}
+    \end{equation}
+\end{frame}
+\begin{frame}
+    Retain optimal first-stage solution $\mathbf{x}^*$, we get the subproblem 1:
+    \begin{equation}
+        \begin{aligned}
+            & \min_{\mathbf{y}_s}{\mathbf{d}^{\mathrm{T}}\mathbf{y}_s}\\
+            s.t. \quad & \mathbf{y}_s\in \mathcal{F}\{\mathbf{x}^*,p_s\}\\
+        \end{aligned}
+    \end{equation}
+    By solving s subproblem 1 parallel, we can get a vector of optimal second-stage values under different scenarios, denoted as $\mathbf{\pi}=(\pi_1,\pi_2,\ldots,\pi_{s})^{\mathrm{T}}$. 
+\end{frame}
+\begin{frame}
+    The subproblem 2 is to find the wosrt-case distribution $p_s^*$:
+    \begin{equation}
+        \begin{aligned}
+            \max_{p_s\in\Gamma}{\mathbf{\pi}^{\mathrm{T}}\mathbf{p_s}}\\
+            s.t. \quad & p_s \in \Gamma
+        \end{aligned}
+    \end{equation}
+    The optimal solution $p_s^*$ will be returned to the master problem for nest iteration. And cutting planes will be added:
+    \begin{equation}
+        \begin{aligned}
+            & \eta\geq \sum_{s=1}^{N_s}{p_s^{k+1}\mathbf{d}^{\mathrm{T}}\mathbf{y}_s}\\
+            & \mathbf{y_s}^{k+1}\in \mathcal{F}\{\mathbf{x}^*,p_s^{k+1}\},\forall s\\
+        \end{aligned}
+    \end{equation}
+\end{frame}
+\begin{frame}
+    In conclusion, the procedure of C\&CG for DRO works as follows:
+    \begin{enumerate}
+        \item set LB=$-\infty$, UB=$+\infty$, $k=0$, $\varepsilon$,initialize $\mathbf{p_s}^{0}=\mathbf{p_0}$
+        \item solve the master problem to get $\mathbf{x}^*$ and $\eta^ *$, update LB=$\max{(LB,MP^*)}$
+        \item solve subproblem 1 to get  $\mathbf{\pi}$
+        \item solve subproblem 2 to get $p_s^*$ and update $\mathbf{p_s}^{k+1}$, UB=$\min{(UB,MP^*+SP^*-\eta)}$
+        \item if $UB-LB\leq \epsilon$, then stop, else $k=k+1$ and go to step 2 with new $\mathbf{y_s}^{k}$ and cutting planes
+    \end{enumerate}
+\end{frame}
+\begin{frame}
+    Tips:
+    \begin{itemize}
+        \item The number of scenarios $N_s$ should be large enough to ensure the accuracy of the empirical distribution.
+        \item The number of variables in MP will increase with the number of scenarios, which may lead to high computational complexity.
+        \item To balance the computational complexity and the accuracy, tuning the parameters of solver is usually effective.
+    \end{itemize}
+\end{frame}
+\section*{References}
+
+\begin{frame}[allowframebreaks]
+    \nocite{*}
+    \bibliography{ref}
+    \bibliographystyle{xjut}
+    % 如果参考文献太多的话，可以像下面这样调整字体：
+    % \tiny\bibliographystyle{alpha}
+\end{frame}
+\begin{frame}
+    \begin{center}
+        {\Huge\calligra Thanks!}
+    \end{center}
+\end{frame}
+
+\end{document}
